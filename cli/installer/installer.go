@@ -14,8 +14,10 @@ import (
 )
 
 const (
-	App      = "mastodon"
-	PsqlPort = 5434
+	App                 = "mastodon"
+	PsqlPort            = 5434
+	OIDCCallbackPath    = "/auth/auth/openid_connect/callback"
+	OIDCTokenAuthMethod = "client_secret_basic"
 )
 
 type Variables struct {
@@ -30,6 +32,10 @@ type Variables struct {
 	DataDir                                 string
 	AppUrl                                  string
 	AppDomain                               string
+	AuthUrl                                 string
+	OIDCClientId                            string
+	OIDCClientSecret                        string
+	OIDCRedirectUri                         string
 	Secret                                  string
 	SecretBase                              string
 	ActiveRecordEncryptionDeterministicKey  string
@@ -47,6 +53,7 @@ type Installer struct {
 	platformClient     *platform.Client
 	database           *Database
 	installFile        string
+	oidcSecretFile     string
 	executor           *Executor
 	rails              *Rails
 	logger             *zap.Logger
@@ -70,6 +77,7 @@ func New(logger *zap.Logger) *Installer {
 		platformClient:     platform.New(),
 		database:           NewDatabase(appDir, dataDir, configDir, App, executor, logger),
 		installFile:        path.Join(commonDir, "installed"),
+		oidcSecretFile:     path.Join(dataDir, ".oidc.secret"),
 		executor:           executor,
 		rails:              NewRails(appDir, logger),
 		logger:             logger,
@@ -96,6 +104,14 @@ func (i *Installer) Install() error {
 }
 
 func (i *Installer) Configure() error {
+	err := i.RegisterOIDC()
+	if err != nil {
+		return err
+	}
+	err = i.UpdateConfigs()
+	if err != nil {
+		return err
+	}
 	if i.IsInstalled() {
 		err := i.Upgrade()
 		if err != nil {
@@ -109,6 +125,14 @@ func (i *Installer) Configure() error {
 	}
 
 	return nil
+}
+
+func (i *Installer) RegisterOIDC() error {
+	secret, err := i.platformClient.RegisterOIDCClient(App, []string{OIDCCallbackPath}, true, OIDCTokenAuthMethod)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(i.oidcSecretFile, []byte(secret), 0600)
 }
 
 func (i *Installer) IsInstalled() bool {
@@ -247,6 +271,16 @@ func (i *Installer) UpdateConfigs() error {
 		return err
 	}
 
+	authUrl, err := i.platformClient.GetAppUrl("auth")
+	if err != nil {
+		return err
+	}
+
+	oidcSecret, err := readOptional(i.oidcSecretFile)
+	if err != nil {
+		return err
+	}
+
 	secret, err := getOrCreateUuid(path.Join(i.dataDir, ".secret"))
 	if err != nil {
 		return err
@@ -282,6 +316,10 @@ func (i *Installer) UpdateConfigs() error {
 		DataDir:                                 i.dataDir,
 		AppUrl:                                  url,
 		AppDomain:                               domain,
+		AuthUrl:                                 authUrl,
+		OIDCClientId:                            App,
+		OIDCClientSecret:                        oidcSecret,
+		OIDCRedirectUri:                         url + OIDCCallbackPath,
 		Secret:                                  secret,
 		SecretBase:                              secretBase,
 		ActiveRecordEncryptionDeterministicKey:  activeRecordEncryptionDeterministicKey,
@@ -339,6 +377,17 @@ func getOrCreateUuid(file string) (string, error) {
 		return secret, err
 	}
 	content, err := os.ReadFile(file)
+	if err != nil {
+		return "", err
+	}
+	return string(content), nil
+}
+
+func readOptional(file string) (string, error) {
+	content, err := os.ReadFile(file)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
 	if err != nil {
 		return "", err
 	}

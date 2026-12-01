@@ -8,3 +8,8 @@ cd ${BUILD_DIR}
 PGBIN=$(echo usr/lib/postgresql/*/bin)
 ldd $PGBIN/initdb || true
 ./bin/initdb.sh --help
+./usr/lib/postgresql/*/bin/postgres --version
+./usr/lib/postgresql/*/bin/pg_dump --version
+./bin/psql.sh --version
+./bin/pg_dumpall.sh --version
+./bin/pg_ctl.sh --version

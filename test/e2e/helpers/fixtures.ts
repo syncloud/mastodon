@@ -1,14 +1,18 @@
-import { test as base } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
+import * as path from 'node:path'
 import { shoot } from './screenshot'
 
-export const test = base.extend({})
-
-test.afterEach(async ({ page }, testInfo) => {
-  if (testInfo.status === testInfo.expectedStatus) {
-    return
-  }
-  console.log(`failure url: ${page.url()}`)
-  await shoot(page, testInfo, `failure-${testInfo.title.replace(/\W+/g, '-')}`)
+export const test = base.extend<{ failureScreenshot: void }>({
+  failureScreenshot: [
+    async ({ page }, use, info) => {
+      await use()
+      if (info.status !== info.expectedStatus) {
+        console.log(`failure url: ${page.url()}`)
+        await shoot(page, `failed-${path.basename(info.file, '.spec.ts')}-line-${info.line}`)
+      }
+    },
+    { auto: true },
+  ],
 })
 
-export { expect } from '@playwright/test'
+export { expect }

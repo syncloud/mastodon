@@ -3,12 +3,44 @@ import { env } from './env'
 
 const OPTIONAL = 15_000
 
-export async function login(page: Page) {
+async function openSignIn(page: Page) {
   await page.goto('/')
 
   const signIn = page.getByRole('link', { name: /^(log ?in|sign ?in)$/i }).first()
   await expect(signIn, 'login link on the landing page').toBeVisible()
   await signIn.click()
+}
+
+export async function login(page: Page) {
+  await openSignIn(page)
+
+  const sso = page.locator('a.button-openid_connect')
+  await expect(sso, 'Syncloud SSO button on the sign-in page').toBeVisible()
+  await sso.click()
+
+  await page.locator('#username-textfield').fill(env('PLAYWRIGHT_DEVICE_USER'))
+  await page.locator('#password-textfield').fill(env('PLAYWRIGHT_DEVICE_PASSWORD'))
+  await page.locator('#sign-in-button').click()
+
+  const skipPasskey = page.getByRole('button', { name: 'Not now' })
+  const consent = page.locator('#accept-button')
+  const home = composeBox(page)
+
+  await expect(skipPasskey.or(consent).or(home)).toBeVisible({ timeout: 60_000 })
+  if (await skipPasskey.isVisible()) {
+    await skipPasskey.click()
+  }
+
+  await expect(consent.or(home)).toBeVisible({ timeout: 60_000 })
+  if (await consent.isVisible()) {
+    await consent.click()
+  }
+
+  await expect(home).toBeVisible({ timeout: 60_000 })
+}
+
+export async function loginLdap(page: Page) {
+  await openSignIn(page)
 
   const email = page.locator('#user_email')
   await expect(email, 'sign-in form after clicking login').toBeVisible()

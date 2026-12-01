@@ -8,7 +8,6 @@ find . -name bundler
 ./bin/ruby.sh -e 'puts Gem.path'
 ./bin/ruby.sh -e "require 'bundler/setup'"
 ./bin/ruby.sh -e 'require "prism"; raise "stale prism #{Prism::VERSION} shadowing the bundled one" unless defined?(Prism::CurrentVersionError)'
-#./bin/ruby.sh mastodon/bin/rails
 ./bin/node.sh -e 'console.log("test")'
 
 test -f mastodon/streaming/index.js
