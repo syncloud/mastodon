@@ -3,21 +3,17 @@
 DIR=$(cd "$(dirname "$0")" && pwd)
 cd "$DIR"
 
-ARTIFACT_SUBDIR=$1
-SPEC=$2
-DISTRO=${3:-bookworm}
+SPEC=${1:?usage: run.sh <spec>}
 
-export PLAYWRIGHT_FULL_DOMAIN=${DISTRO}.com
-export PLAYWRIGHT_APP_DOMAIN=mastodon.${DISTRO}.com
-export PLAYWRIGHT_DEVICE_HOST=mastodon.${DISTRO}.com
+export PLAYWRIGHT_APP_DOMAIN=mastodon.bookworm.com
 export PLAYWRIGHT_DEVICE_USER=user
 export PLAYWRIGHT_DEVICE_PASSWORD=Password1
-export PLAYWRIGHT_SSH_USER=root
-export PLAYWRIGHT_SSH_PASSWORD=Password1
 export PLAYWRIGHT_PROJECT=desktop
-export PLAYWRIGHT_ARTIFACT_DIR=/drone/src/artifact/${ARTIFACT_SUBDIR}
+export PLAYWRIGHT_ARTIFACT_DIR=/drone/src/artifact/screenshots
 
-${DIR}/../../apt.sh sshpass openssh-client curl
+${DIR}/../../apt.sh curl
 ${DIR}/wait-app.sh ${PLAYWRIGHT_APP_DOMAIN}
+APP_IP=$(getent hosts ${PLAYWRIGHT_APP_DOMAIN} | awk '{print $1; exit}')
+echo "${APP_IP} auth.${PLAYWRIGHT_APP_DOMAIN#*.}" >> /etc/hosts
 npm ci --no-audit --no-fund
 npx playwright test --project=${PLAYWRIGHT_PROJECT} "$SPEC"

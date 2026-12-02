@@ -4,15 +4,14 @@ apps:
     command: bin/service.postgresql.sh start
     daemon: forking
     restart-condition: always
+    restart-delay: 10s
     start-timeout: 200s
   redis:
     user: mastodon
     command: bin/service.redis.sh
     daemon: simple
-    plugs:
-    - network
-    - network-bind
     restart-condition: always
+    restart-delay: 10s
     start-timeout: 600s
     before: [sidekiq]
 
@@ -21,6 +20,7 @@ apps:
     command: bin/service.streaming.sh
     daemon: simple
     restart-condition: always
+    restart-delay: 10s
     start-timeout: 200s
 
   sidekiq:
@@ -28,6 +28,7 @@ apps:
     command: bin/service.sidekiq.sh
     daemon: simple
     restart-condition: always
+    restart-delay: 10s
     start-timeout: 200s
 
   web:
@@ -35,25 +36,22 @@ apps:
     command: bin/service.web.sh
     daemon: simple
     restart-condition: always
+    restart-delay: 10s
     start-timeout: 200s
 
   nginx:
     command: bin/service.nginx.sh
     user: mastodon
     daemon: simple
-    plugs:
-    - network
-    - network-bind
     restart-condition: always
+    restart-delay: 10s
 
   cleaner:
     command: bin/service.cleaner.sh
     user: mastodon
     daemon: simple
-    plugs:
-    - network
-    - network-bind
     restart-condition: always
+    restart-delay: 10s
 
   storage-change:
     command: bin/cli storage-change
@@ -79,7 +77,6 @@ apps:
   tootctl:
     command: bin/tootctl.sh
 
-confinement: strict
 description: Social Network
 grade: stable
 name: mastodon

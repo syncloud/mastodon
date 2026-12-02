@@ -4,6 +4,7 @@ from subprocess import check_output
 from syncloudlib.integration.hosts import add_host_alias
 from syncloudlib.integration.installer import local_install
 from syncloudlib.http import wait_for_rest
+import snapd
 
 TMP_DIR = '/tmp/syncloud'
 
@@ -20,10 +21,18 @@ def module_setup(request, device, artifact_dir):
     request.addfinalizer(module_teardown)
 
 
-def test_start(module_setup, app, device_host, domain):
+def test_start(module_setup, app, device_host, domain, device):
     add_host_alias(app, device_host, domain)
+    device.activated()
+    snapd.settle(device)
 
 
 def test_upgrade(device_host, device_password, app_archive_path, app_domain):
     local_install(device_host, device_password, app_archive_path)
     wait_for_rest(requests.session(), "https://{0}".format(app_domain), 200, 100)
+
+
+def test_no_restarts_after_upgrade(device):
+    for daemon in ['postgresql', 'redis', 'streaming', 'sidekiq', 'web', 'nginx', 'cleaner']:
+        restarts = device.run_ssh('systemctl show -p NRestarts --value snap.mastodon.{0}.service'.format(daemon))
+        assert restarts.strip() == '0', daemon

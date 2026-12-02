@@ -1,6 +1,6 @@
 #!/bin/bash -e
 DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )
-$DIR/wait-for-db.sh
+$DIR/wait-for-configure.sh
 while true; do
   echo "cleaning"
   $DIR/tootctl.sh media remove --days 10
