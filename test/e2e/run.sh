@@ -15,5 +15,5 @@ ${DIR}/../../apt.sh curl
 ${DIR}/wait-app.sh ${PLAYWRIGHT_APP_DOMAIN}
 APP_IP=$(getent hosts ${PLAYWRIGHT_APP_DOMAIN} | awk '{print $1; exit}')
 echo "${APP_IP} auth.${PLAYWRIGHT_APP_DOMAIN#*.}" >> /etc/hosts
-npm ci --no-audit --no-fund
+${DIR}/../../retry.sh npm ci --no-audit --no-fund
 npx playwright test --project=${PLAYWRIGHT_PROJECT} "$SPEC"
