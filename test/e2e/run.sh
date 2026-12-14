@@ -5,7 +5,7 @@ cd "$DIR"
 
 SPEC=${1:?usage: run.sh <spec>}
 
-export PLAYWRIGHT_APP_DOMAIN=mastodon.bookworm.com
+export PLAYWRIGHT_APP_DOMAIN=mastodon.trixie.com
 export PLAYWRIGHT_DEVICE_USER=user
 export PLAYWRIGHT_DEVICE_PASSWORD=Password1
 export PLAYWRIGHT_PROJECT=desktop
