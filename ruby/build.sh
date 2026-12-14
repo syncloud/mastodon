@@ -41,39 +41,27 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
 BUNDLER_VERSION=$(awk '/^BUNDLED WITH$/{getline; gsub(/ /,""); print; exit}' Gemfile.lock)
 test -n "${BUNDLER_VERSION}"
-gem install bundler -v "${BUNDLER_VERSION}" --no-document
+${DIR}/../retry.sh gem install bundler -v "${BUNDLER_VERSION}" --no-document
 bundle --version | grep -q "${BUNDLER_VERSION}"
 
 PRISM_VERSION=$(awk '/^    prism \(/{gsub(/[^0-9.]/,""); print; exit}' Gemfile.lock)
 test -n "${PRISM_VERSION}"
-gem install prism -v "${PRISM_VERSION}" --no-document
+${DIR}/../retry.sh gem install prism -v "${PRISM_VERSION}" --no-document
 RUBY_LIB_DIR=$(ruby -e 'puts RbConfig::CONFIG["rubylibdir"]')
 RUBY_ARCH_DIR=$(ruby -e 'puts RbConfig::CONFIG["rubyarchdir"]')
 rm -rf "${RUBY_LIB_DIR}/prism.rb" "${RUBY_LIB_DIR}/prism" "${RUBY_ARCH_DIR}/prism.so"
 ruby -e 'require "prism"; raise "stale prism #{Prism::VERSION}" unless defined?(Prism::CurrentVersionError)'
 
-bundle config deployment 'true'
-bundle config without 'development test'
+bundle config set deployment true
+bundle config set without 'development test'
 bundle config set silence_root_warning true
-bundle install -j$(getconf _NPROCESSORS_ONLN)
+${DIR}/../retry.sh bundle install -j$(getconf _NPROCESSORS_ONLN)
 
 rm -f /usr/bin/yarn /usr/bin/yarnpkg
-npm install -g corepack
+${DIR}/../retry.sh npm install -g corepack
 
-yarn_install() {
-  corepack enable && yarn workspaces focus --production --all
-}
-
-installed=0
-for attempt in 1 2 3 4 5; do
-  if yarn_install; then
-    installed=1
-    break
-  fi
-  echo "retry yarn install (${attempt})"
-  sleep 10
-done
-[ ${installed} -eq 1 ]
+corepack enable
+${DIR}/../retry.sh yarn workspaces focus --production --all
 
 SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile
 

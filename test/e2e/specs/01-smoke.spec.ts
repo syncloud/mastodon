@@ -1,6 +1,6 @@
 import * as path from 'node:path'
 import { test, expect } from '../helpers/fixtures'
-import { login, dismissOnboarding, publish, publishMedia, composeBox } from '../helpers/mastodon'
+import { login, dismissOnboarding, publish, publishMedia, homeReady, openPreferences } from '../helpers/mastodon'
 import { shoot } from '../helpers/screenshot'
 
 const FIXTURES = path.join(import.meta.dirname, '..', '..')
@@ -8,7 +8,7 @@ const FIXTURES = path.join(import.meta.dirname, '..', '..')
 test('login lands on the home feed', async ({ page }) => {
   await login(page)
   await dismissOnboarding(page)
-  await expect(composeBox(page)).toBeVisible()
+  await expect(homeReady(page)).toBeVisible()
   await shoot(page, 'home')
 })
 
@@ -37,7 +37,6 @@ test('preferences open', async ({ page }) => {
   await login(page)
   await dismissOnboarding(page)
 
-  await page.getByRole('link', { name: /preferences/i }).first().click()
-  await expect(page.getByRole('heading', { name: /appearance|preferences/i }).first()).toBeVisible()
+  await openPreferences(page)
   await shoot(page, 'preferences')
 })
